@@ -44,12 +44,6 @@
         <tag>master</tag>
     </scm>
 
-    <distributionManagement>
-       <repository>
-         <id>ossrh</id>
-         <url>https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-      </repository>
-    </distributionManagement>
 
     <developers>
         <developer>
@@ -168,6 +162,7 @@
                     <artifactId>maven-release-plugin</artifactId>
                     <version>3.0.1</version>
                     <configuration>
+                        <releaseProfiles>release</releaseProfiles>
                         <tagNameFormat>@{project.version}</tagNameFormat>
                     </configuration>
                 </plugin>
@@ -294,6 +289,35 @@
                             </execution>
                         </executions>
                     </plugin>
+                    <!-- Takes the list of Vaadin packages from the Vaadin javadoc jar on
+                         Maven Central, so that javadoc does not have to download it from
+                         the link URL (vaadin.com/api does not serve that file). -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <version>3.8.1</version>
+                        <executions>
+                            <execution>
+                                <id>unpack-vaadin-javadoc-list</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>unpack</goal>
+                                </goals>
+                                <configuration>
+                                    <artifactItems>
+                                        <artifactItem>
+                                            <groupId>com.vaadin</groupId>
+                                            <artifactId>vaadin-platform-javadoc</artifactId>
+                                            <version>${vaadin.version}</version>
+                                            <classifier>javadoc</classifier>
+                                            <includes>element-list,package-list</includes>
+                                            <outputDirectory>${project.build.directory}/vaadin-javadoc</outputDirectory>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-javadoc-plugin</artifactId>
@@ -311,9 +335,12 @@
                             <quiet>true</quiet>
                             <doclint>none</doclint>
 							<failOnWarnings>true</failOnWarnings>
-                            <links>
-                                <link>https://javadoc.io/doc/com.vaadin/vaadin-platform-javadoc/${vaadin.version}</link>								
-                            </links>
+                            <offlineLinks>
+                                <offlineLink>
+                                    <url>https://vaadin.com/api/platform/${vaadin.version}</url>
+                                    <location>${project.build.directory}/vaadin-javadoc</location>
+                                </offlineLink>
+                            </offlineLinks>
                         </configuration>
                     </plugin>
                     <plugin>
@@ -633,6 +660,19 @@
             </dependencies>
         </profile>
         
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.8.0</version>
+                        <extensions>true</extensions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
     </profiles>
 
 </project>
